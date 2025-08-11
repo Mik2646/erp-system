@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESIDENT          // ลูกบ้าน
+  TECHNICIAN        // ช่างภาคสนาม
+  ADMIN             // ผู้ดูแลระบบ
+  AI                // ระบบอัตโนมัติ/AI
+}
+
+model Village {
+  id          Int       @id @default(autoincrement())
+  name        String
+  location    String?
+  createdAt   DateTime  @default(now())
+
+  users       User[]
+  customers   Customer[]
+  payments    Payment[]
+  support     SupportRequest[]
+  sensors     SensorData[]
+  aiLogs      AISuggestion[]
+  devices     DeviceStatus[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role
+  village   Village  @relation(fields: [villageId], references: [id])
+  villageId Int
+  createdAt DateTime @default(now())
+
+  posts     Post[]
+}
+
+model Customer {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phone       String
+  email       String?
+  address     String
+  createdAt   DateTime @default(now())
+  village     Village  @relation(fields: [villageId], references: [id])
+  villageId   Int
+
+  payments    Payment[]
+  support     SupportRequest[]
+}
+
+model Payment {
+  id           Int      @id @default(autoincrement())
+  customer     Customer @relation(fields: [customerId], references: [id])
+  customerId   Int
+  amount       Float
+  dueDate      DateTime
+  paid         Boolean   @default(false)
+  slipImageUrl String?
+  createdAt    DateTime  @default(now())
+  village      Village   @relation(fields: [villageId], references: [id])
+  villageId    Int
+}
+
+model SupportRequest {
+  id           Int      @id @default(autoincrement())
+  customer     Customer @relation(fields: [customerId], references: [id])
+  customerId   Int
+  description  String
+  imageUrl     String?
+  status       SupportStatus @default(PENDING)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  village      Village   @relation(fields: [villageId], references: [id])
+  villageId    Int
+}
+
+enum SupportStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SensorData {
+  id         Int      @id @default(autoincrement())
+  type       SensorType
+  value      Float
+  unit       String
+  timestamp  DateTime
+  village    Village  @relation(fields: [villageId], references: [id])
+  villageId  Int
+}
+
+enum SensorType {
+  TEMPERATURE
+  HUMIDITY
+  AIR_QUALITY
+  ELECTRIC_USAGE
+  WATER_LEVEL
+  CUSTOM
+}
+
+model DeviceStatus {
+  id         Int      @id @default(autoincrement())
+  name       String
+  ipAddress  String
+  isOnline   Boolean
+  lastSeen   DateTime
+  village    Village  @relation(fields: [villageId], references: [id])
+  villageId  Int
+}
+
+model AISuggestion {
+  id         Int      @id @default(autoincrement())
+  title      String
+  detail     String
+  createdAt  DateTime @default(now())
+  village    Village  @relation(fields: [villageId], references: [id])
+  villageId  Int
+}
+
+model Post {
+  id         Int      @id @default(autoincrement())
+  title      String
+  content    String
+  imageUrl   String?
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  createdAt  DateTime @default(now())
+}
